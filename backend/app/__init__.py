@@ -1,0 +1,2 @@
+"""ExpendAnalyzer backend application package."""
+
