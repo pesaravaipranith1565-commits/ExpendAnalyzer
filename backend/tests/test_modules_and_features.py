@@ -64,7 +64,14 @@ def test_categories_and_budgets_lifecycle(fake_full_db: FakeTransactionCloudantC
     assert budget.json()["utilization_percent"] == 85.0
 
 
-def test_analytics_ai_and_exports(fake_full_db: FakeTransactionCloudantClient) -> None:
+def test_analytics_ai_and_exports(
+    fake_full_db: FakeTransactionCloudantClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "app.services.ai_service._call_granite",
+        lambda _prompt: "Mocked Granite response.",
+    )
     client.post(
         "/transactions",
         headers=_hdr(),
