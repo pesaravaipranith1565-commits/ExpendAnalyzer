@@ -1,82 +1,60 @@
 # ExpendAnalyzer — AI-Powered Expense Tracking, Predictive Analytics & Financial Recommendation System
 
-## Overview
+![CI](https://github.com/pesaravaipranith1565-commits/ExpendAnalyzer/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.12%2B-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688)
+![React](https://img.shields.io/badge/React-18-61DAFB)
+![IBM Cloudant](https://img.shields.io/badge/Database-IBM%20Cloudant%20Lite-1261FE)
+![IBM Granite](https://img.shields.io/badge/AI-IBM%20Granite%20(watsonx.ai)-0F62FE)
 
-**ExpendAnalyzer** is a full-stack academic and portfolio web application built with **FastAPI**, **React + Vite + Tailwind CSS**, **IBM Cloudant Lite**, **Scikit-learn**, and **IBM Granite (watsonx.ai)** with a local rule-based fallback.
-
----
-
-## Architecture
-
-```text
-ExpendAnalyzer/
-├── .github/workflows/ci.yml   # GitHub Actions CI (Pytest + Vite build)
-├── backend/
-│   ├── app/
-│   │   ├── ai/                # IBM Granite / watsonx.ai integration
-│   │   ├── ml/                # Scikit-learn analytics package
-│   │   ├── repositories/      # Cloudant data access (transactions, budgets, categories)
-│   │   ├── routers/           # FastAPI route handlers (auth, transactions, budgets, analytics, ai, features)
-│   │   ├── schemas/           # Pydantic validation models
-│   │   ├── security/          # Argon2id password hashing & JWT Bearer auth
-│   │   ├── services/          # Business logic, ML, OCR, and PDF/CSV reports
-│   │   ├── config.py          # Pydantic Settings (.env loader)
-│   │   ├── database.py        # IBM Cloudant Lite client factory
-│   │   ├── logging_config.py  # Structured logging (no secret/PII leakage)
-│   │   └── main.py            # FastAPI app, CORS, centralized exception handling
-│   ├── scripts/               # Cloudant smoke-test script
-│   ├── tests/                 # Pytest unit & API test suite
-│   ├── .env.example           # Environment template
-│   └── requirements.txt       # Pinned Python dependencies
-├── frontend/
-│   ├── src/
-│   │   ├── api.js             # Axios client with JWT interceptor
-│   │   ├── App.jsx            # React dashboard, transactions, budgets, AI & ML views
-│   │   └── main.jsx
-│   ├── .env.example
-│   └── package.json
-├── docs/
-│   └── implementation-plan.md
-├── .gitignore
-└── README.md
-```
+**ExpendAnalyzer** is a full-stack personal finance platform built with **FastAPI**, **React + Vite + Tailwind CSS + Recharts**, **IBM Cloudant Lite**, **Scikit-learn**, and **IBM Granite (watsonx.ai)**.
 
 ---
 
-## Environment Configuration
+## Key Features
 
-1. Copy `backend/.env.example` to `backend/.env` and set:
-   - `JWT_SECRET_KEY` (a strong random secret)
-   - `IBM_CLOUDANT_URL`, `IBM_CLOUDANT_APIKEY`, `IBM_CLOUDANT_DB=expendanalyzer`
-   - Optional for live IBM Granite: `WATSONX_API_KEY`, `WATSONX_PROJECT_ID`, `WATSONX_URL`, `GRANITE_MODEL_ID`
-2. Copy `frontend/.env.example` to `frontend/.env` (defaults to `VITE_API_BASE_URL=http://127.0.0.1:8000`).
+- **Authentication & Security:** Argon2id password hashing, HS256 JWT authentication, sliding-window login rate limiting, HTTP security headers, and strict per-user data isolation.
+- **Exact Accounting (INR / USD):** Integer-paise internal storage, bulk CSV import (`post_bulk_docs`), CSV & PDF (ReportLab) export, and receipt OCR (Tesseract).
+- **Interactive Visualizations:** Spending by Category (PieChart), Daily Spending Heatmap (BarChart), Income vs Expenses (BarChart), and Income vs Expenses Trend (smooth LineChart).
+- **Budgets & Alerts:** Monthly category/overall budgets with `Normal`, `Warning`, `Limit Reached`, and `Exceeded` thresholds, plus in-app security & anomaly notifications.
+- **AI & Machine Learning:** Live IBM Granite AI Assistant, 3-month `LinearRegression` expense forecasting, `IsolationForest` anomaly detection, What-If Savings Simulator, and semi-circular Eco Score gauge.
 
 ---
 
-## Running on Windows (PowerShell)
+## ML Evaluation Results
 
-### 1. Backend
+Evaluated via [`backend/scripts/evaluate_ml.py`](backend/scripts/evaluate_ml.py) (see [`docs/ML_EVALUATION.md`](docs/ML_EVALUATION.md)):
+- **Expense Forecasting (8-mo train / 4-mo chronological test):** `LinearRegression` achieved `MAE = ₹153.57`, `RMSE = ₹173.35` vs. Historical Mean Baseline (`MAE = ₹3,325.00`, `RMSE = ₹3,390.06`).
+- **Anomaly Detection (`IsolationForest` on 100 labeled synthetic transactions):** `Precision = 0.8667`, `Recall = 0.8667`, `F1 = 0.8667`, `FPR = 0.0235`.
+
+---
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [ML Evaluation](docs/ML_EVALUATION.md)
+- [Testing Guide](docs/TESTING.md)
+- [Security Policy](SECURITY.md)
+- [Implementation Status](IMPLEMENTATION_STATUS.md)
+
+---
+
+## Running Locally (Windows PowerShell)
+
 ```powershell
+# Backend
 cd D:\ExpendAnalyzer\backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
-```
-- API Docs: `http://127.0.0.1:8000/docs`
-- Health Check: `http://127.0.0.1:8000/health`
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 
-### 2. Frontend
-```powershell
+# Frontend
 cd D:\ExpendAnalyzer\frontend
 npm run dev
 ```
-- App URL: `http://localhost:5173`
 
-### 3. Run Tests & Build
+## Single-Container Docker Deployment (Render)
+
 ```powershell
-# Backend tests
-cd D:\ExpendAnalyzer\backend
-.\.venv\Scripts\python.exe -m pytest -v
-
-# Frontend production build
-cd D:\ExpendAnalyzer\frontend
-npm run build
+cd D:\ExpendAnalyzer
+docker build -t expendanalyzer .
+docker run --rm -p 8080:8000 --env-file backend\.env expendanalyzer
 ```
