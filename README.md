@@ -11,13 +11,25 @@
 
 ---
 
-## Key Features
+## Implemented Features (17 Core & AI/ML Features)
 
-- **Authentication & Security:** Argon2id password hashing, HS256 JWT authentication, sliding-window login rate limiting, HTTP security headers, and strict per-user data isolation.
-- **Exact Accounting (INR / USD):** Integer-paise internal storage, bulk CSV import (`post_bulk_docs`), CSV & PDF (ReportLab) export, and receipt OCR (Tesseract).
-- **Interactive Visualizations:** Spending by Category (PieChart), Daily Spending Heatmap (BarChart), Income vs Expenses (BarChart), and Income vs Expenses Trend (smooth LineChart).
-- **Budgets & Alerts:** Monthly category/overall budgets with `Normal`, `Warning`, `Limit Reached`, and `Exceeded` thresholds, plus in-app security & anomaly notifications.
-- **AI & Machine Learning:** Live IBM Granite AI Assistant, 3-month `LinearRegression` expense forecasting, `IsolationForest` anomaly detection, What-If Savings Simulator, and semi-circular Eco Score gauge.
+1. **Secure Authentication:** Argon2id password hashing, HS256 JWT tokens, login rate limiting, and per-user data isolation.
+2. **Exact Accounting (INR / USD):** Integer-paise internal storage, income & expense CRUD, and INR/USD currency toggle.
+3. **Bulk CSV Import & Export:** Single-request Cloudant `post_bulk_docs` CSV import, plus CSV & ReportLab PDF report exports.
+4. **Interactive Visualizations:** Spending by Category (PieChart), Daily Spending Heatmap (BarChart), Income vs Expenses (BarChart), and smooth Income vs Expenses Trend (LineChart).
+5. **Monthly Budgets & Threshold Alerts:** Category and overall budgets with `Normal`, `Warning`, `Limit Reached`, and `Exceeded` alerts.
+6. **IBM Granite AI Financial Advisor:** Contextual financial recommendations via watsonx.ai (`GET /ai/recommendations`).
+7. **Conversational AI Expense Assistant:** Live IBM Granite Q&A (`POST /ai/chat`) with quick prompt chips.
+8. **AI Financial Storytelling:** Narrative summary of your income, expenses, and balance (`GET /ai/story`).
+9. **Improve My Finances Workflow:** Integrated endpoint (`POST /ai/improvement-plan`) combining health score, anomalies, forecast, and AI advice.
+10. **Predictive Expense Forecasting:** 3-month Scikit-learn `LinearRegression` forecast.
+11. **Unusual Spending Detection:** Scikit-learn `IsolationForest` anomaly detection.
+12. **What-If Savings Simulator:** 12-month balance and savings projection (`/analytics/simulate`).
+13. **AI-Powered Budget Optimization:** Proportional category budget recommendations (`/analytics/optimize-budget`).
+14. **Financial Health Score:** 0–100 wellness score based on savings rate and budget adherence.
+15. **Subscription Waste Detector:** Recurring charge detection (`detect_subscriptions`).
+16. **Cash Flow Risk Predictor:** Balance-based risk level (`Low` / `Medium` / `High`).
+17. **Eco-Friendly Spending Analyzer & Savings Challenges:** Semi-circular Eco Score gauge, Projected Eco Score, and savings challenges, plus Receipt OCR (`pytesseract`) and Voice Expense Entry (Web Speech API).
 
 ---
 
