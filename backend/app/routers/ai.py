@@ -34,15 +34,42 @@ def ai_chat(
     payload: ChatRequest,
     current_user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, str]:
+    from collections import defaultdict
     from fastapi import HTTPException, status
+    from app.schemas.transaction import paise_to_rupees_str
+    from app.services import category_budget_service
 
     uid = current_user["_id"]
-    summary = transaction_repo.get_transaction_summary(uid)
+    docs = _fetch_all_user_docs(uid)
+    total_income_minor = sum(
+        int(d.get("amount_minor", 0)) for d in docs if d.get("transaction_type") == "income"
+    )
+    total_expenses_minor = sum(
+        int(d.get("amount_minor", 0)) for d in docs if d.get("transaction_type") == "expense"
+    )
+
+    cat_totals: dict[str, int] = defaultdict(int)
+    for d in docs:
+        if d.get("transaction_type") == "expense":
+            cat_totals[d.get("category", "Other")] += int(d.get("amount_minor", 0))
+    cat_summary = ", ".join(
+        f"{k} INR {paise_to_rupees_str(v)}"
+        for k, v in sorted(cat_totals.items(), key=lambda x: x[1], reverse=True)[:5]
+    )
+
+    budgets = category_budget_service.list_monthly_budgets(uid)
+    budget_summary = ", ".join(
+        f"{b.category} ({b.month}): {b.spent_amount}/{b.limit_amount} INR ({b.status})"
+        for b in budgets[:5]
+    )
+
     try:
         return ai_service.chat_with_assistant(
             payload.question,
-            summary["total_income_minor"],
-            summary["total_expenses_minor"],
+            total_income_minor,
+            total_expenses_minor,
+            category_summary=cat_summary,
+            budget_summary=budget_summary,
         )
     except RuntimeError as exc:
         raise HTTPException(

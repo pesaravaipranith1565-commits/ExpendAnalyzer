@@ -115,15 +115,27 @@ def chat_with_assistant(
     question: str,
     total_income_minor: int,
     total_expenses_minor: int,
+    category_summary: str = "",
+    budget_summary: str = "",
 ) -> dict[str, str]:
     """Answer a user's financial question using live IBM Granite."""
     income_str = paise_to_rupees_str(total_income_minor)
     exp_str = paise_to_rupees_str(total_expenses_minor)
     balance_str = paise_to_rupees_str(total_income_minor - total_expenses_minor)
 
+    context_parts = [
+        f"Income: INR {income_str}",
+        f"Expenses: INR {exp_str}",
+        f"Balance: INR {balance_str}",
+    ]
+    if category_summary:
+        context_parts.append(f"Top Categories: {category_summary}")
+    if budget_summary:
+        context_parts.append(f"Budgets: {budget_summary}")
+
     prompt = (
-        f"Financial context: Income INR {income_str}, Expenses INR {exp_str}, "
-        f"Balance INR {balance_str}. User question: {question}"
+        f"Financial context ({'; '.join(context_parts)}). "
+        f"User question: {question}"
     )
     granite_text = _call_granite(prompt)
     if granite_text:
