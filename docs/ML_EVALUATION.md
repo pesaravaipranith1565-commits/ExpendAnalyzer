@@ -2,16 +2,23 @@
 
 Reproducible evaluation script: [`backend/scripts/evaluate_ml.py`](../backend/scripts/evaluate_ml.py)
 
-## 1. Expense Forecasting (24-Month Chronological Split + Zero-Expense Month)
-- **Dataset:** 24 months of varied synthetic monthly expenses (18-month train / 6-month chronological test split, including a zero-expense month `0.0` in the training window).
-- **Results:**
+## 1. Expense Forecasting (24-Month Holdout & Rolling Backtest)
+- **Dataset:** 24 months of varied synthetic monthly expenses, including a zero-expense month (`0.0`) at month 10.
+- **6-Month Chronological Holdout (18 train / 6 test):**
   | Model | MAE (INR) | RMSE (INR) |
   |---|---:|---:|
   | Historical Mean Baseline | ₹6,927.78 | ₹7,004.97 |
-  | Last-Month (Naive Persistence) Baseline | ₹750.00 | ₹786.34 |
+  | Last-Month (Naive Persistence) Baseline | **₹750.00** | **₹786.34** |
   | Scikit-learn `LinearRegression` | ₹1,462.76 | ₹1,512.26 |
 
-- **Observation:** `LinearRegression` outperforms the Historical Mean Baseline by ~79%, while the Last-Month Baseline is more accurate on steady month-over-month trends when a zero-expense month pulls the linear regression slope down.
+- **Expanding-Window 1-Step-Ahead Rolling Backtest (`t = 6..23`):**
+  | Model | Rolling MAE (INR) |
+  |---|---:|
+  | Historical Mean Baseline | ₹5,376.80 |
+  | Last-Month (Naive Persistence) Baseline | **₹2,627.78** |
+  | Scikit-learn `LinearRegression` | ₹2,729.64 |
+
+- **Production Decision:** Because the **Last-Month Baseline** outperformed `LinearRegression` in both the 6-month holdout and the 18-step expanding-window rolling backtest, `forecast_expenses()` in [`backend/app/services/ml_service.py`](../backend/app/services/ml_service.py) was updated to use **Last-Month Baseline** as the default forecasting method.
 
 ## 2. Anomaly Detection (`IsolationForest`)
 - **Dataset:** 100 labeled synthetic transactions (85 normal ~N(450, 120), 15 high-value outliers ~U(2200, 5500)).

@@ -52,6 +52,17 @@ def evaluate_forecasting() -> dict[str, float]:
     lr_mae = float(mean_absolute_error(y_test, lr_pred))
     lr_rmse = float(np.sqrt(mean_squared_error(y_test, lr_pred)))
 
+    # Expanding-window 1-step-ahead rolling backtest (t = 6..23)
+    roll_actual, roll_mean, roll_last, roll_lr = [], [], [], []
+    for t in range(6, len(expenses)):
+        y_hist = expenses[:t]
+        x_hist = months[:t]
+        roll_actual.append(expenses[t])
+        roll_mean.append(float(np.mean(y_hist)))
+        roll_last.append(float(y_hist[-1]))
+        m = LinearRegression().fit(x_hist, y_hist)
+        roll_lr.append(max(0.0, float(m.predict([[t]])[0])))
+
     return {
         "mean_baseline_mae": round(mean_mae, 2),
         "mean_baseline_rmse": round(mean_rmse, 2),
@@ -59,6 +70,9 @@ def evaluate_forecasting() -> dict[str, float]:
         "last_month_rmse": round(naive_rmse, 2),
         "lr_mae": round(lr_mae, 2),
         "lr_rmse": round(lr_rmse, 2),
+        "rolling_mean_mae": round(float(mean_absolute_error(roll_actual, roll_mean)), 2),
+        "rolling_last_month_mae": round(float(mean_absolute_error(roll_actual, roll_last)), 2),
+        "rolling_lr_mae": round(float(mean_absolute_error(roll_actual, roll_lr)), 2),
     }
 
 

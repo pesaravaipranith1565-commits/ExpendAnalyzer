@@ -51,7 +51,11 @@ def detect_anomalies(docs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def forecast_expenses(docs: list[dict[str, Any]], months: int = 3) -> list[dict[str, Any]]:
-    """Forecast future monthly expenses using LinearRegression."""
+    """Forecast future monthly expenses using the Last-Month (naive persistence) baseline.
+
+    Selected over LinearRegression after outperforming it in both holdout (MAE 750 vs 1462.76)
+    and expanding-window rolling backtest (MAE 2627.78 vs 2729.64) evaluations.
+    """
     monthly: dict[str, int] = defaultdict(int)
     for d in docs:
         if d.get("transaction_type") == "expense":
@@ -64,20 +68,9 @@ def forecast_expenses(docs: list[dict[str, Any]], months: int = 3) -> list[dict[
             for i in range(months)
         ]
 
-    sorted_months = sorted(monthly.keys())
-    y = np.array([monthly[m] for m in sorted_months], dtype=float)
-    if len(y) == 1:
-        val = paise_to_rupees_str(int(y[0]))
-        return [{"month_offset": i + 1, "predicted_expenses": val} for i in range(months)]
-
-    x = np.arange(len(y)).reshape(-1, 1)
-    model = LinearRegression().fit(x, y)
-    future_x = np.arange(len(y), len(y) + months).reshape(-1, 1)
-    preds = np.maximum(model.predict(future_x), 0)
-    return [
-        {"month_offset": i + 1, "predicted_expenses": paise_to_rupees_str(int(round(p)))}
-        for i, p in enumerate(preds)
-    ]
+    latest_month = sorted(monthly.keys())[-1]
+    val = paise_to_rupees_str(int(monthly[latest_month]))
+    return [{"month_offset": i + 1, "predicted_expenses": val} for i in range(months)]
 
 
 def compute_health_score(
