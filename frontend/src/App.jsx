@@ -814,65 +814,34 @@ export default function App() {
               </div>
 
               <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-                <h3 className="text-sm font-semibold text-slate-900 mb-4">Income vs Expenses Trend (INR)</h3>
+                <h3 className="text-sm font-semibold text-slate-900 mb-4">Budget Utilization vs Limit (INR)</h3>
                 <div className="w-full" style={{ height: 240 }}>
-                  {(() => {
-                    const months = new Set(transactions.map((t) => (t.date || "").slice(0, 7)).filter(Boolean));
-                    const useDaily = months.size <= 1;
-                    const seriesMap = {};
-                    transactions.forEach((tx) => {
-                      const key = useDaily ? tx.date : (tx.date || "").slice(0, 7);
-                      if (!key) return;
-                      if (!seriesMap[key]) {
-                        seriesMap[key] = { label: key, income: 0, expenses: 0 };
-                      }
-                      const amt = Number(tx.amount) || 0;
-                      if (tx.transaction_type === "income") {
-                        seriesMap[key].income += amt;
-                      } else {
-                        seriesMap[key].expenses += amt;
-                      }
-                    });
-                    const chartData = Object.values(seriesMap).sort((a, b) =>
-                      a.label.localeCompare(b.label)
-                    );
-                    return chartData.length > 0 ? (
-                      <ResponsiveContainer width="100%" height={240} minWidth={0}>
-                        <LineChart data={chartData}>
-                          <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} axisLine={false} tickLine={false} />
-                          <YAxis stroke="#94a3b8" fontSize={11} axisLine={false} tickLine={false} />
-                          <Tooltip
-                            contentStyle={{ backgroundColor: "#0f172a", border: "none", borderRadius: "8px", color: "#fff", fontSize: "12px" }}
-                            formatter={(value) => [`₹${value}`]}
-                          />
-                          <Legend />
-                          <Line
-                            type="monotone"
-                            dataKey="income"
-                            name="Income"
-                            stroke="#2563eb"
-                            strokeWidth={2.5}
-                            dot={{ r: 3 }}
-                            activeDot={{ r: 5 }}
-                          />
-                          <Line
-                            type="monotone"
-                            dataKey="expenses"
-                            name="Expenses"
-                            stroke="#f97316"
-                            strokeWidth={2.5}
-                            dot={{ r: 3 }}
-                            activeDot={{ r: 5 }}
-                          />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    ) : (
-                      <div className="h-full flex items-center justify-center text-xs text-slate-500">
-                        Add transactions to see income vs expenses trend.
-                      </div>
-                    );
-                  })()}
+                  {budgets.length > 0 ? (
+                    <ResponsiveContainer width="100%" height={240} minWidth={0}>
+                      <BarChart
+                        data={budgets.map((b) => ({
+                          category: `${b.category} (${b.month})`,
+                          spent: Number(b.spent_amount) || 0,
+                          limit: Number(b.limit_amount) || 0,
+                        }))}
+                      >
+                        <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="category" stroke="#94a3b8" fontSize={11} axisLine={false} tickLine={false} />
+                        <YAxis stroke="#94a3b8" fontSize={11} axisLine={false} tickLine={false} />
+                        <Tooltip
+                          contentStyle={{ backgroundColor: "#0f172a", border: "none", borderRadius: "8px", color: "#fff", fontSize: "12px" }}
+                          formatter={(value) => [`₹${value}`]}
+                        />
+                        <Legend />
+                        <Bar dataKey="spent" name="Spent (INR)" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="limit" name="Limit (INR)" fill="#10b981" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className="h-full flex items-center justify-center text-xs text-slate-500">
+                      Set a monthly budget in Transactions & Budgets to see utilization vs limit.
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
