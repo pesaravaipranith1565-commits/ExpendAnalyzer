@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import {
   BarChart,
   Bar,
+  AreaChart,
+  Area,
   ComposedChart,
   LineChart,
   Line,
@@ -662,22 +664,43 @@ export default function App() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-                <h3 className="text-sm font-semibold text-slate-900 mb-4">Income vs Expenses (INR)</h3>
+                <h3 className="text-sm font-semibold text-slate-900 mb-4">Income vs Expenses Graph (INR)</h3>
                 <div className="w-full" style={{ height: 240 }}>
                   <ResponsiveContainer width="100%" height={240} minWidth={0}>
-                    <BarChart
+                    <AreaChart
                       data={[
-                        { name: "Income", amount: Number(summary.total_income) || 0 },
-                        { name: "Expenses", amount: Number(summary.total_expenses) || 0 },
-                        { name: "Balance", amount: Number(summary.balance) || 0 },
+                        { name: "Start", income: 0, expenses: 0 },
+                        {
+                          name: "Current",
+                          income: Number(summary.total_income) || 0,
+                          expenses: Number(summary.total_expenses) || 0,
+                        },
                       ]}
                     >
-                      <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
-                      <YAxis stroke="#94a3b8" fontSize={12} />
-                      <Tooltip formatter={(value) => [`₹${value}`, "Amount"]} />
+                      <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} axisLine={false} tickLine={false} />
+                      <YAxis stroke="#94a3b8" fontSize={12} axisLine={false} tickLine={false} />
+                      <Tooltip formatter={(value) => [`₹${value}`]} />
                       <Legend />
-                      <Bar dataKey="amount" name="Amount (INR)" fill="#10b981" radius={[6, 6, 0, 0]} />
-                    </BarChart>
+                      <Area
+                        type="monotone"
+                        dataKey="income"
+                        name="Income (INR)"
+                        stroke="#10b981"
+                        fill="#10b981"
+                        fillOpacity={0.2}
+                        strokeWidth={2.5}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="expenses"
+                        name="Expenses (INR)"
+                        stroke="#f43f5e"
+                        fill="#f43f5e"
+                        fillOpacity={0.2}
+                        strokeWidth={2.5}
+                      />
+                    </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </div>
