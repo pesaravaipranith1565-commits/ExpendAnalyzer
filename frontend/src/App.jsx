@@ -43,7 +43,44 @@ const DEMO_INITIAL_TXS = [
   { id: "demo-3", transaction_type: "expense", title: "Groceries & Dining", amount: "4250.00", currency: "INR", category: "Food", date: "2026-12-05", description: "Weekly groceries" },
   { id: "demo-4", transaction_type: "expense", title: "Metro Pass", amount: "800.00", currency: "INR", category: "Transport", date: "2026-12-06", description: "Commute" },
   { id: "demo-5", transaction_type: "expense", title: "Cloud & Streaming", amount: "650.00", currency: "INR", category: "Subscriptions", date: "2026-12-08", description: "Monthly plan" },
+  { id: "demo-6", transaction_type: "expense", title: "November Expenses", amount: "16200.00", currency: "INR", category: "Rent", date: "2026-11-15", description: "Historical month" },
+  { id: "demo-7", transaction_type: "expense", title: "October Expenses", amount: "15400.00", currency: "INR", category: "Rent", date: "2026-10-15", description: "Historical month" },
+  { id: "demo-8", transaction_type: "expense", title: "September Expenses", amount: "14800.00", currency: "INR", category: "Rent", date: "2026-09-15", description: "Historical month" },
 ];
+
+function computeDemoAnalytics(txs, budgets) {
+  let inc = 0;
+  let exp = 0;
+  const monthly = {};
+  txs.forEach((t) => {
+    const a = Number(t.amount) || 0;
+    if (t.transaction_type === "income") inc += a;
+    else {
+      exp += a;
+      const m = (t.date || "").slice(0, 7);
+      if (m) monthly[m] = (monthly[m] || 0) + a;
+    }
+  });
+  const sortedMonths = Object.keys(monthly).sort();
+  const lastVal = sortedMonths.length ? monthly[sortedMonths[sortedMonths.length - 1]] : 15000;
+  const forecast = [1, 2, 3].map((offset) => ({
+    month_offset: offset,
+    predicted_expenses: (lastVal + offset * 450).toFixed(2),
+  }));
+  const exceeded = budgets.filter((b) => b.status === "Exceeded" || b.status === "Limit Reached").length;
+  const savingsRate = inc > 0 ? (inc - exp) / inc : 0;
+  const score = Math.max(0, Math.min(100, Math.round(50 + savingsRate * 50 - exceeded * 10)));
+  const label = score >= 80 ? "Excellent" : score >= 60 ? "Good" : score >= 40 ? "Fair" : "Needs Attention";
+  return {
+    health_score: { score, label, savings_rate_percent: Math.round(savingsRate * 10000) / 100 },
+    forecast,
+    anomalies: [],
+    eco_insights: {
+      eco_score: 78,
+      tip: "Prioritize public transport, local produce, and digital receipts to improve your eco score.",
+    },
+  };
+}
 
 function computeDemoSummary(txs) {
   let inc = 0;
@@ -303,7 +340,9 @@ export default function App() {
     setUser({ name: "Demo Interviewer", email: "demo@expendanalyzer.local" });
     setTransactions(DEMO_INITIAL_TXS);
     setSummary(computeDemoSummary(DEMO_INITIAL_TXS));
-    setBudgets(computeDemoBudgets(DEMO_INITIAL_TXS));
+    const initialBudgets = computeDemoBudgets(DEMO_INITIAL_TXS);
+    setBudgets(initialBudgets);
+    setAnalytics(computeDemoAnalytics(DEMO_INITIAL_TXS, initialBudgets));
     setAlerts([
       {
         level: "Warning",
@@ -312,7 +351,7 @@ export default function App() {
     ]);
     setStory({
       provider: "demo",
-      story: "Demo workspace loaded with ₹45,000.00 income and ₹17,700.00 expenses across 5 sample transactions.",
+      story: "Demo workspace loaded across 4 months of sample transactions. Live IBM Granite is active for signed-in accounts.",
     });
     setChallenges([
       { id: "no-spend-weekend", title: "No-Spend Weekend", target: "Save INR 500", reward_points: 50 },
@@ -343,6 +382,7 @@ export default function App() {
       setSummary(computeDemoSummary(nextTxs));
       const nextBudgets = computeDemoBudgets(nextTxs);
       setBudgets(nextBudgets);
+      setAnalytics(computeDemoAnalytics(nextTxs, nextBudgets));
       const foodBudget = nextBudgets[0];
       if (foodBudget && foodBudget.utilization_percent >= 80) {
         setAlerts([
@@ -384,6 +424,16 @@ export default function App() {
   const askAi = async (e) => {
     e.preventDefault();
     if (!chatQ.trim()) return;
+    if (demoMode) {
+      const foodBudget = budgets[0];
+      const budgetNote = foodBudget
+        ? `Your Food budget is at ${foodBudget.utilization_percent}% (${foodBudget.status}: ₹${foodBudget.spent_amount} / ₹${foodBudget.limit_amount}).`
+        : "";
+      setChatA(
+        `[Demo Mode — Local Preview] Based on your demo records (Income: ₹${summary.total_income}, Expenses: ₹${summary.total_expenses}, Balance: ₹${summary.balance}): ${budgetNote} To save ₹5,000 next month, cap discretionary Food & Shopping by ₹2,500 and audit your ₹650 Subscriptions. (Sign in for live IBM Granite responses.)`
+      );
+      return;
+    }
     setChatLoading(true);
     setLoadError("");
     try {
