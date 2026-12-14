@@ -440,7 +440,7 @@ export default function App() {
       const res = await api.post("/ai/chat", { question: chatQ });
       setChatA(res.data.answer);
     } catch (err) {
-      setChatA("Could not reach AI Assistant. Please try again.");
+      setChatA(err.response?.data?.detail || "Could not reach AI Assistant. Please try again.");
     } finally {
       setChatLoading(false);
     }
