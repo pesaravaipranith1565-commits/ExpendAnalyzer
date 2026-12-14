@@ -1,5 +1,7 @@
 # ExpendAnalyzer — AI-Powered Expense Tracking, Predictive Analytics & Financial Recommendation System
 
+**Live Demo:** https://expendanalyzer.onrender.com
+
 ![CI](https://github.com/pesaravaipranith1565-commits/ExpendAnalyzer/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688)
@@ -11,32 +13,24 @@
 
 ---
 
-## Implemented Features (17 Core & AI/ML Features)
+## Key Features
 
-1. **Secure Authentication:** Argon2id password hashing, HS256 JWT tokens, login rate limiting, and per-user data isolation.
-2. **Exact Accounting (INR / USD):** Integer-paise internal storage, income & expense CRUD, and INR/USD currency toggle.
-3. **Bulk CSV Import & Export:** Single-request Cloudant `post_bulk_docs` CSV import, plus CSV & ReportLab PDF report exports.
-4. **Interactive Visualizations:** Spending by Category (PieChart), Daily Spending Heatmap (BarChart), Income vs Expenses (BarChart), and smooth Income vs Expenses Trend (LineChart).
-5. **Monthly Budgets & Threshold Alerts:** Category and overall budgets with `Normal`, `Warning`, `Limit Reached`, and `Exceeded` alerts.
-6. **IBM Granite AI Financial Advisor:** Contextual financial recommendations via watsonx.ai (`GET /ai/recommendations`).
-7. **Conversational AI Expense Assistant:** Live IBM Granite Q&A (`POST /ai/chat`) with quick prompt chips.
-8. **AI Financial Storytelling:** Narrative summary of your income, expenses, and balance (`GET /ai/story`).
-9. **Improve My Finances Workflow:** Integrated endpoint (`POST /ai/improvement-plan`) combining health score, anomalies, forecast, and AI advice.
-10. **Predictive Expense Forecasting:** 3-month Scikit-learn `LinearRegression` forecast.
-11. **Unusual Spending Detection:** Scikit-learn `IsolationForest` anomaly detection.
-12. **What-If Savings Simulator:** 12-month balance and savings projection (`/analytics/simulate`).
-13. **AI-Powered Budget Optimization:** Proportional category budget recommendations (`/analytics/optimize-budget`).
-14. **Financial Health Score:** 0–100 wellness score based on savings rate and budget adherence.
-15. **Subscription Waste Detector:** Recurring charge detection (`detect_subscriptions`).
-16. **Cash Flow Risk Predictor:** Balance-based risk level (`Low` / `Medium` / `High`).
-17. **Eco-Friendly Spending Analyzer & Savings Challenges:** Semi-circular Eco Score gauge, Projected Eco Score, and savings challenges, plus Receipt OCR (`pytesseract`) and Voice Expense Entry (Web Speech API).
+- **Sample-Data Demo Mode:** Click **Try Sample-Data Demo (No Sign-Up)** on the login screen to explore a populated dashboard, add an expense, see live budget threshold impact, and view recommendations without creating an account.
+- **Authentication & Security:** Argon2id password hashing, HS256 JWT authentication, sliding-window login rate limiting, HTTP security headers, and strict per-user data isolation.
+- **Exact Accounting (INR / USD):** Integer-paise internal storage, bulk CSV import (`post_bulk_docs`), CSV & PDF (ReportLab) export, and receipt OCR (Tesseract).
+- **Interactive Visualizations:** Spending by Category (PieChart), Daily Spending Heatmap (BarChart), Income vs Expenses (AreaChart), and Income vs Expenses Trend (smooth LineChart).
+- **Budgets & Alerts:** Monthly category/overall budgets with `Normal`, `Warning`, `Limit Reached`, and `Exceeded` thresholds, plus in-app security & anomaly notifications.
+- **AI & Machine Learning:** Live IBM Granite AI Assistant, 3-month `LinearRegression` expense forecasting, `IsolationForest` anomaly detection, What-If Savings Simulator, and semi-circular Eco Score gauge.
 
 ---
 
 ## ML Evaluation Results
 
 Evaluated via [`backend/scripts/evaluate_ml.py`](backend/scripts/evaluate_ml.py) (see [`docs/ML_EVALUATION.md`](docs/ML_EVALUATION.md)):
-- **Expense Forecasting (8-mo train / 4-mo chronological test):** `LinearRegression` achieved `MAE = ₹153.57`, `RMSE = ₹173.35` vs. Historical Mean Baseline (`MAE = ₹3,325.00`, `RMSE = ₹3,390.06`).
+- **Expense Forecasting (24-month chronological split + zero-expense month):**
+  - Historical Mean Baseline: `MAE = ₹6,927.78`, `RMSE = ₹7,004.97`
+  - Last-Month Baseline: `MAE = ₹750.00`, `RMSE = ₹786.34`
+  - `LinearRegression`: `MAE = ₹1,462.76`, `RMSE = ₹1,512.26`
 - **Anomaly Detection (`IsolationForest` on 100 labeled synthetic transactions):** `Precision = 0.8667`, `Recall = 0.8667`, `F1 = 0.8667`, `FPR = 0.0235`.
 
 ---
@@ -51,22 +45,35 @@ Evaluated via [`backend/scripts/evaluate_ml.py`](backend/scripts/evaluate_ml.py)
 
 ---
 
-## Running Locally (Windows PowerShell)
+## Running from a Fresh Clone
 
-```powershell
-# Backend
-cd D:\ExpendAnalyzer\backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
+### 1. Clone & Configure Environment
+```bash
+git clone https://github.com/pesaravaipranith1565-commits/ExpendAnalyzer.git
+cd ExpendAnalyzer
+```
+Copy `backend/.env.example` to `backend/.env` and set `JWT_SECRET_KEY`, `IBM_CLOUDANT_URL`, `IBM_CLOUDANT_APIKEY`, and (optionally) `WATSONX_*` credentials.
 
-# Frontend
-cd D:\ExpendAnalyzer\frontend
+### 2. Backend Setup & Start
+```bash
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
+```
+
+### 3. Frontend Setup & Start
+```bash
+cd frontend
+npm install
 npm run dev
 ```
+Open `http://localhost:5173/` (or click **Try Sample-Data Demo (No Sign-Up)**).
 
 ## Single-Container Docker Deployment (Render)
 
-```powershell
-cd D:\ExpendAnalyzer
+```bash
 docker build -t expendanalyzer .
-docker run --rm -p 8080:8000 --env-file backend\.env expendanalyzer
+docker run --rm -p 8080:8000 --env-file backend/.env expendanalyzer
 ```

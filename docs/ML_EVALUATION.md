@@ -2,13 +2,16 @@
 
 Reproducible evaluation script: [`backend/scripts/evaluate_ml.py`](../backend/scripts/evaluate_ml.py)
 
-## 1. Expense Forecasting (Chronological Split)
-- **Dataset:** 12 months of synthetic monthly expense totals (8-month train / 4-month chronological test split, no data leakage).
+## 1. Expense Forecasting (24-Month Chronological Split + Zero-Expense Month)
+- **Dataset:** 24 months of varied synthetic monthly expenses (18-month train / 6-month chronological test split, including a zero-expense month `0.0` in the training window).
 - **Results:**
   | Model | MAE (INR) | RMSE (INR) |
   |---|---:|---:|
-  | Historical Mean Baseline | ₹3,325.00 | ₹3,390.06 |
-  | Scikit-learn `LinearRegression` | ₹153.57 | ₹173.35 |
+  | Historical Mean Baseline | ₹6,927.78 | ₹7,004.97 |
+  | Last-Month (Naive Persistence) Baseline | ₹750.00 | ₹786.34 |
+  | Scikit-learn `LinearRegression` | ₹1,462.76 | ₹1,512.26 |
+
+- **Observation:** `LinearRegression` outperforms the Historical Mean Baseline by ~79%, while the Last-Month Baseline is more accurate on steady month-over-month trends when a zero-expense month pulls the linear regression slope down.
 
 ## 2. Anomaly Detection (`IsolationForest`)
 - **Dataset:** 100 labeled synthetic transactions (85 normal ~N(450, 120), 15 high-value outliers ~U(2200, 5500)).

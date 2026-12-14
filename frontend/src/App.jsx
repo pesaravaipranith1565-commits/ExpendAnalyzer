@@ -37,7 +37,53 @@ import { api } from "./api";
 
 const COLORS = ["#6366f1", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
 
-function AuthView({ onAuth }) {
+const DEMO_INITIAL_TXS = [
+  { id: "demo-1", transaction_type: "income", title: "Monthly Salary", amount: "45000.00", currency: "INR", category: "Salary", date: "2026-12-01", description: "Primary income" },
+  { id: "demo-2", transaction_type: "expense", title: "House Rent", amount: "12000.00", currency: "INR", category: "Rent", date: "2026-12-02", description: "Apartment" },
+  { id: "demo-3", transaction_type: "expense", title: "Groceries & Dining", amount: "4250.00", currency: "INR", category: "Food", date: "2026-12-05", description: "Weekly groceries" },
+  { id: "demo-4", transaction_type: "expense", title: "Metro Pass", amount: "800.00", currency: "INR", category: "Transport", date: "2026-12-06", description: "Commute" },
+  { id: "demo-5", transaction_type: "expense", title: "Cloud & Streaming", amount: "650.00", currency: "INR", category: "Subscriptions", date: "2026-12-08", description: "Monthly plan" },
+];
+
+function computeDemoSummary(txs) {
+  let inc = 0;
+  let exp = 0;
+  txs.forEach((t) => {
+    const a = Number(t.amount) || 0;
+    if (t.transaction_type === "income") inc += a;
+    else exp += a;
+  });
+  return {
+    currency: "INR",
+    total_income: inc.toFixed(2),
+    total_expenses: exp.toFixed(2),
+    balance: (inc - exp).toFixed(2),
+    transaction_count: txs.length,
+  };
+}
+
+function computeDemoBudgets(txs) {
+  const foodSpent = txs
+    .filter((t) => t.transaction_type === "expense" && t.category === "Food")
+    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const limit = 5000;
+  const util = Math.round((foodSpent / limit) * 10000) / 100;
+  const status = util < 80 ? "Normal" : util < 100 ? "Warning" : util === 100 ? "Limit Reached" : "Exceeded";
+  return [
+    {
+      id: "demo-budget-food",
+      month: "2026-12",
+      category: "Food",
+      limit_amount: limit.toFixed(2),
+      spent_amount: foodSpent.toFixed(2),
+      remaining_amount: (limit - foodSpent).toFixed(2),
+      utilization_percent: util,
+      status,
+    },
+  ];
+}
+
+function AuthView({ onAuth, onDemo }) {
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -141,6 +187,16 @@ function AuthView({ onAuth }) {
         >
           {isRegister ? "Already have an account? Sign in" : "Need an account? Register"}
         </button>
+
+        <div className="mt-4 pt-4 border-t border-slate-800">
+          <button
+            type="button"
+            onClick={onDemo}
+            className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm transition cursor-pointer"
+          >
+            Try Sample-Data Demo (No Sign-Up)
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -148,6 +204,7 @@ function AuthView({ onAuth }) {
 
 export default function App() {
   const [authed, setAuthed] = useState(Boolean(sessionStorage.getItem("ea_token")));
+  const [demoMode, setDemoMode] = useState(false);
   const [currency, setCurrency] = useState("INR");
   const sym = currency === "USD" ? "$" : "₹";
   const fmt = (val) => {
@@ -237,16 +294,67 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (authed) loadAll();
-  }, [authed]);
+    if (authed && !demoMode) loadAll();
+  }, [authed, demoMode]);
+
+  const startDemo = () => {
+    setDemoMode(true);
+    setAuthed(true);
+    setUser({ name: "Demo Interviewer", email: "demo@expendanalyzer.local" });
+    setTransactions(DEMO_INITIAL_TXS);
+    setSummary(computeDemoSummary(DEMO_INITIAL_TXS));
+    setBudgets(computeDemoBudgets(DEMO_INITIAL_TXS));
+    setAlerts([
+      {
+        level: "Warning",
+        message: "Food budget for 2026-12 is at 85% (Warning). Add a ₹800 Food expense to see it cross 100%.",
+      },
+    ]);
+    setStory({
+      provider: "demo",
+      story: "Demo workspace loaded with ₹45,000.00 income and ₹17,700.00 expenses across 5 sample transactions.",
+    });
+    setChallenges([
+      { id: "no-spend-weekend", title: "No-Spend Weekend", target: "Save INR 500", reward_points: 50 },
+      { id: "20-percent-rule", title: "20% Savings Sprint", target: "Save 20% of monthly income", reward_points: 150 },
+    ]);
+  };
 
   if (!authed) {
-    return <AuthView onAuth={() => setAuthed(true)} />;
+    return <AuthView onAuth={() => setAuthed(true)} onDemo={startDemo} />;
   }
 
   const addTx = async (e) => {
     e.preventDefault();
     setLoadError("");
+    if (demoMode) {
+      const newTx = {
+        id: `demo-${Date.now()}`,
+        transaction_type: txForm.transaction_type,
+        title: txForm.title,
+        amount: Number(txForm.amount).toFixed(2),
+        currency: "INR",
+        category: txForm.category,
+        date: txForm.date,
+        description: txForm.description || "",
+      };
+      const nextTxs = [newTx, ...transactions];
+      setTransactions(nextTxs);
+      setSummary(computeDemoSummary(nextTxs));
+      const nextBudgets = computeDemoBudgets(nextTxs);
+      setBudgets(nextBudgets);
+      const foodBudget = nextBudgets[0];
+      if (foodBudget && foodBudget.utilization_percent >= 80) {
+        setAlerts([
+          {
+            level: foodBudget.status,
+            message: `Food budget is now at ${foodBudget.utilization_percent}% (${foodBudget.status}). Recommendation: Cap dining out this week to stay under ₹5,000.`,
+          },
+        ]);
+      }
+      setTxForm({ ...txForm, title: "", amount: "", description: "" });
+      return;
+    }
     try {
       const res = await api.post("/transactions", txForm);
       setTransactions((prev) => [res.data, ...prev]);

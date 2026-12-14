@@ -1,8 +1,9 @@
 """Reproducible ML evaluation script for ExpendAnalyzer.
 
 Evaluates:
-1. Expense Forecasting: LinearRegression vs. Historical Mean Baseline (chronological split) -> MAE, RMSE
-2. Anomaly Detection: IsolationForest on labeled synthetic transactions -> Precision, Recall, F1, FPR
+1. Expense Forecasting: LinearRegression vs. Historical Mean & Last-Month (Naive) Baselines
+   on a 24-month chronological split (including a zero-expense month).
+2. Anomaly Detection: IsolationForest on labeled synthetic transactions -> Precision, Recall, F1, FPR.
 """
 
 import numpy as np
@@ -19,31 +20,43 @@ from sklearn.metrics import (
 
 
 def evaluate_forecasting() -> dict[str, float]:
-    # 12 months of synthetic monthly expense totals (INR) with upward trend + seasonal noise
-    months = np.arange(12).reshape(-1, 1)
+    # 24 months of varied synthetic monthly expenses (INR), including a zero-expense month (index 10)
+    months = np.arange(24).reshape(-1, 1)
     expenses = np.array(
-        [14200, 14800, 15100, 15900, 16300, 16800, 17400, 17900, 18500, 19100, 19600, 20300],
+        [
+            12100, 13400, 12900, 14500, 15200, 14800,
+            16100, 15700, 16900, 17400, 0.0, 18200,
+            18900, 19500, 19100, 20400, 21000, 20800,
+            21600, 22300, 21900, 23100, 23800, 24500,
+        ],
         dtype=float,
     )
 
-    # Chronological 8-month train / 4-month test split (no data leakage)
-    x_train, x_test = months[:8], months[8:]
-    y_train, y_test = expenses[:8], expenses[8:]
+    # Chronological 18-month train / 6-month test split (no data leakage)
+    x_train, x_test = months[:18], months[18:]
+    y_train, y_test = expenses[:18], expenses[18:]
 
-    # Baseline: historical mean
-    baseline_pred = np.full_like(y_test, np.mean(y_train))
-    baseline_mae = float(mean_absolute_error(y_test, baseline_pred))
-    baseline_rmse = float(np.sqrt(mean_squared_error(y_test, baseline_pred)))
+    # Baseline 1: Historical Mean
+    mean_pred = np.full_like(y_test, np.mean(y_train))
+    mean_mae = float(mean_absolute_error(y_test, mean_pred))
+    mean_rmse = float(np.sqrt(mean_squared_error(y_test, mean_pred)))
+
+    # Baseline 2: Last-Month (Naive Persistence: y_hat_t = y_{t-1})
+    last_month_pred = np.concatenate([[y_train[-1]], y_test[:-1]])
+    naive_mae = float(mean_absolute_error(y_test, last_month_pred))
+    naive_rmse = float(np.sqrt(mean_squared_error(y_test, last_month_pred)))
 
     # Model: LinearRegression
     model = LinearRegression().fit(x_train, y_train)
-    lr_pred = model.predict(x_test)
+    lr_pred = np.maximum(model.predict(x_test), 0.0)
     lr_mae = float(mean_absolute_error(y_test, lr_pred))
     lr_rmse = float(np.sqrt(mean_squared_error(y_test, lr_pred)))
 
     return {
-        "baseline_mae": round(baseline_mae, 2),
-        "baseline_rmse": round(baseline_rmse, 2),
+        "mean_baseline_mae": round(mean_mae, 2),
+        "mean_baseline_rmse": round(mean_rmse, 2),
+        "last_month_mae": round(naive_mae, 2),
+        "last_month_rmse": round(naive_rmse, 2),
         "lr_mae": round(lr_mae, 2),
         "lr_rmse": round(lr_rmse, 2),
     }
